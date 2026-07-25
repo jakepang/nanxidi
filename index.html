@@ -541,6 +541,11 @@ body{
     </button>
     
     <div class="sb-bottom">
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="exportData()">📤 导出</button>
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="document.getElementById('importFile2').click()">📥 导入</button>
+        <input type="file" id="importFile2" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
       <div class="sb-quote">"我们与生活，不是因为想控制时间，而是为了善待自己。"</div>
       <div class="sb-avatar" onclick="logout()">
         <div class="sb-avatar-mark">楠</div>
@@ -805,6 +810,22 @@ function renderToday(){
   }
   html+='</div></div>';
 
+  // News preview on home page
+  var news=dailyNews().slice(0,6);
+  var nHTML='';
+  for(var ni=0;ni<news.length;ni++){
+    var n=news[ni];
+    nHTML+='<div class="news-item" onclick="window.open(\''+n.ln+'\',\'_blank\')"><div class="news-dot"></div><div style="flex:1"><div class="news-title">'+esc(n.ti)+'</div><div class="news-meta"><span>'+n.src+'</span><span>·</span><span>'+n.ts+'</span></div></div></div>'
+  }
+  html+='<div class="card" style="margin-top:24px"><div class="card-head"><div><div class="card-title">每日资讯</div><div class="card-title-sub">政治 · 军事 · 财经 · 格局 · 热点</div></div><button class="card-link" onclick="switchPage(\'news\')">查看全部 →</button></div>'+nHTML+'</div>';
+
+  // Sync buttons
+  html+='<div style="display:flex;gap:12px;margin-top:24px;justify-content:center">';
+  html+='<button class="btn btn-ghost btn-sm" onclick="exportData()">📤 导出数据</button>';
+  html+='<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'importFile\').click()">📥 导入数据</button>';
+  html+='<input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">';
+  html+='</div>';
+
   document.getElementById('mainContent').innerHTML=html;
   var badge=document.getElementById('navTodoBadge');
   if(badge){
@@ -990,6 +1011,40 @@ function saveNote(){var ti=document.getElementById('noteTitleInp').value.trim();
 function deleteNote(){if(!cnid)return;if(!confirm('删除？'))return;A.nt=A.nt.filter(function(x){return x.id!==cnid});save();closeNoteModal();renderNotes()}
 
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ===== Export / Import =====
+function exportData(){
+  var data=JSON.stringify(A,null,2);
+  var blob=new Blob([data],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  var d=new Date();
+  var ts=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  a.download='nanxidi_'+ts+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('数据已导出，可上传到百度网盘同步')
+}
+
+function importData(e){
+  var file=e.target.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var data=JSON.parse(ev.target.result);
+      A=data;
+      if(!A.nx)A.nx={td:100,nt:100,cd:100};
+      save();
+      toast('数据导入成功！');
+      setTimeout(function(){renderToday()},500)
+    }catch(err){
+      toast('文件格式错误')
+    }
+  };
+  reader.readAsText(file)
+}
 function toast(m){var t=document.createElement('div');t.textContent=m;t.className='toast';document.body.appendChild(t);setTimeout(function(){t.style.opacity='0';t.style.transition='opacity .4s'},2000);setTimeout(function(){t.remove()},2500)}
 function tickTime(){var el=document.querySelector('.top-status');if(el&&el.textContent!='数据正常'){} }
 function tickSbTime(){var el=document.getElementById('sbTime');if(el){var d=new Date();el.textContent=d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}setTimeout(tickSbTime,30000)}
